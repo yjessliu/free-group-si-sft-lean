@@ -4,7 +4,7 @@
 > were produced by Claude agents in an automated research program. The Lean statement was reviewed against the
 > mathematics by an independent AI reviewer (verdict: faithful), and the Lean kernel checks the proof. The only
 > assumption is Brouwer's fixed-point theorem (see below). Novelty is provisional.
-> Write-up with the full argument and the literature search: to be linked here once it is posted.
+> Write-up with the full argument and the literature search: aiXiv:2612.02320, https://aixiv.online/abs/2612.02320
 
 This is a Lean 4 + Mathlib formalization of the main theorem of the accompanying write-up. It answers V. Salo's questions
 on whether strongly irreducible (and contractible) SFTs on free groups have dense periodic points, and Poirier–Salo's
