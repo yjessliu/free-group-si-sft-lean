@@ -1,0 +1,956 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{tikz}
+\usepackage{tcolorbox}
+\tcbuselibrary{breakable}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+% Unnumbered boxes for definitions and worked examples, so that the numbered results run from Theorem 1 to Example 10.
+\newtheorem*{defn}{Definition}
+\newtheorem*{wexample}{Worked example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% Boxes (house style): definitions blue, main results orange, asides grey.
+\tcolorboxenvironment{definition}{colback=blue!3!white,colframe=blue!45!black,boxrule=0.5pt,arc=1mm,breakable}
+\tcolorboxenvironment{defn}{colback=blue!3!white,colframe=blue!45!black,boxrule=0.5pt,arc=1mm,breakable}
+\newtcolorbox{keyresult}{colback=orange!5!white,colframe=orange!70!black,boxrule=0.6pt,arc=1mm}
+\newtcolorbox{inwords}{colback=gray!8!white,colframe=gray!8!white,boxrule=0pt,arc=0mm,fontupper=\small,breakable}
+\newtcolorbox{proofidea}{colback=gray!8!white,colframe=gray!8!white,boxrule=0pt,arc=0mm,fontupper=\small,breakable}
+
+\newcommand{\statusbox}[1]{\begin{center}\fbox{\begin{minipage}{0.94\linewidth}\small #1\end{minipage}}\end{center}}
+\newcommand{\statusline}[1]{\par\noindent{\footnotesize\textsf{Status: #1}}\par\medskip}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\zero}{\mathtt{0}}
+\newcommand{\one}{\mathtt{1}}
+
+\title{Strongly irreducible subshifts of finite type on free groups have dense periodic points}
+\author{Jessica Liu\thanks{Proved and written by Claude (Anthropic) agents; see the status box.}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Poirier and Salo (arXiv:2401.16774, Question 6.16) asked whether a contractible subshift of finite type on a free group can lack periodic points; Salo's open-problems page asks whether such subshifts, and strongly irreducible ones, have dense periodic points. A subshift of finite type (SFT) on the free group of rank $n$ is the set of colourings of the $2n$-regular tree that obey finitely many local rules. A colouring is periodic if moving the tree around gives only finitely many colourings. An SFT is strongly irreducible if any two of its colourings can be glued along any two vertex sets at least a fixed distance apart; contractible SFTs, in which any colouring can be deformed continuously into any other, are strongly irreducible. We prove that every nonempty strongly irreducible SFT on a free group of finite rank has dense periodic points: every finite pattern that occurs in some legal colouring occurs in a periodic one. This answers these questions and the free-group case of a 2012 question of Ceccherini-Silberstein and Coornaert. The proof gives forbidden neighbouring pairs a small weight, finds consistent letter frequencies on the tree with Brouwer's fixed-point theorem, uses strong irreducibility to keep them away from zero as the weight tends to zero, and turns the limiting frequencies into a finite model with a lemma of Bowen. The main theorem was checked by a Lean 4 formalization (assuming only Brouwer's theorem) and by AI referees; no human expert has checked it.
+\end{abstract}
+\clearpage
+
+\statusbox{%
+\textbf{Result.} Every nonempty strongly irreducible SFT on a free group of finite rank has dense periodic points
+(Theorem~\ref{thm:main}), answering questions of Poirier and Salo \cite{PS,SaloPage} and the free-group case of
+Question~1 of \cite{CSC}. Proved by Claude agents (in a human-designed research program).\\
+\textbf{Checking.} Checked by a Lean 4 + Mathlib formalization of the main theorem
+(\url{https://github.com/yjessliu/free-group-si-sft-lean}; assuming only Brouwer's fixed-point theorem, standard
+axioms only, statement found faithful by an independent AI review) and by AI referees (Claude models); no human
+expert has checked it.\\
+\textbf{Novelty.} No earlier answer was found (Section~\ref{sec:checked}); the questions were still listed as open
+on 6 December 2026.
+}
+
+%======================================================================
+\section*{Overview}
+
+\paragraph{The question in plain words.} The free group on $n$ generators has a Cayley graph that is an infinite
+tree in which every vertex has $2n$ neighbours. A subshift of finite type on the free group is the set of all ways
+to write a letter from a finite alphabet at every vertex of this tree so that finitely many local rules hold (for
+example, ``no two neighbouring vertices both carry the letter $\one$''). Such a colouring is \emph{periodic} if only
+finitely many colourings arise from it by moving the tree around; equivalently, it is unrolled from a colouring of a
+finite graph. Poirier and Salo asked whether a well-behaved (``contractible'') subshift of finite type on a free group
+can fail to have any periodic colouring, and Salo asked more generally whether every \emph{strongly irreducible} one
+(far-apart patterns can always be combined) has periodic colourings close to every colouring.
+
+\paragraph{The answer.} Yes. Every nonempty strongly irreducible subshift of finite type on a free group of finite
+rank has dense periodic points (Theorem~\ref{thm:main}), and so does every nonempty contractible one
+(Corollary~\ref{cor:contr}).
+
+\begin{keyresult}
+\textbf{Main result, informally.} Take finitely many local rules for colouring the regular tree, and suppose that any
+two legal colourings can be glued along any two sets that are at least a fixed distance apart. Then every finite
+pattern that occurs in some legal colouring also occurs in a periodic one, that is, in a legal colouring unrolled from
+a finite graph. The
+precise statement is Theorem~\ref{thm:main}.
+\end{keyresult}
+
+\paragraph{Why it matters.} For strongly irreducible subshifts of finite type on residually finite groups,
+Ceccherini-Silberstein and Coornaert showed that one periodic point already gives dense periodic points, and asked
+whether there is always one \cite{CSC}. Poirier and Salo's own method gives dense periodic points for contractible subshifts on residually finite groups of finite
+``periodic asymptotic dimension'', and they conjecture that nonabelian free groups are not of this kind (Section~\ref{sec:source}),
+so free groups were the natural open case. The result also has two consequences recorded below: every such subshift
+carries an invariant probability measure of full support, which bears on a question of Frisch, Seward and Zucker
+\cite{FSZ}, and (combined with a recent theorem of Salo \cite{SaloRF}) its automorphism group is residually finite.
+
+\paragraph{The method in one picture.} The proof has five steps, shown in Figure~\ref{fig:map}. The key idea is to
+treat the colouring rules as a statistical-physics model on the tree: compute, for each vertex and each direction,
+the relative weight of each letter as seen from that direction (a ``message''), look for messages that are
+consistent everywhere (a fixed point of the tree recursion), and turn such a fixed point into a finite permutation
+model by a lemma of Bowen \cite{Bowen}. Strong irreducibility is what keeps the messages away from zero.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\tikzset{box/.style={draw,rounded corners=2pt,align=center,font=\small,inner sep=4pt}}
+\node[box] (B) at (0,0) {Lemma~\ref{lem:B}\\ SI bounds message ratios\\ by $K$, uniformly in $\eps$};
+\node[box] (C) at (4.6,0) {Lemma~\ref{lem:C}\\ Brouwer, then $\eps\to0$:\\ positive fixed point};
+\node[box] (A) at (9.2,0) {Lemma~\ref{lem:A}\\ fixed point gives a\\ weight positive on all letters};
+\node[box] (W) at (9.2,-2.3) {Lemma~\ref{lem:bowen} (Bowen)\\ weight gives periodic\\ point with chosen letter at $1$};
+\node[box] (L) at (0,-2.3) {Lemma~\ref{lem:block}\\ recode to a graph subshift\\ in which every letter occurs};
+\node[box] (T) at (4.6,-2.3) {Theorem~\ref{thm:main}\\ dense periodic points};
+\draw[->,thick] (B) -- (C);
+\draw[->,thick] (C) -- (A);
+\draw[->,thick] (A) -- (W);
+\draw[->,thick] (W) -- (T);
+\draw[->,thick] (L) -- (T);
+\end{tikzpicture}
+\caption{How the lemmas fit together. Each arrow means ``is used to prove''. Lemma~\ref{lem:block} reduces density
+to a statement about one letter at the identity; the chain along the top and right proves that statement.}
+\label{fig:map}
+\end{figure}
+
+\paragraph{Reading guide.} Section~1 quotes the questions. Section~2 gives the definitions, each with a small
+example built from one running example, the ``golden mean'' rule on the free group of rank $2$. Section~3 states the
+results. Section~4 is the proof; the heart is Lemma~\ref{lem:B} (Section~4.4). Section~5 relates the result to the
+source and to recent work, and Section~6 says how it was checked (refereeing, the Lean formalisation, the novelty
+search).
+
+%======================================================================
+\section{The question}
+This section quotes the three places where the question was posed, and explains how they are related.
+
+\begin{quote}
+\emph{``Question 6.16. On a free group with $k\ge 2$ generators, does there exists a contractible SFT without
+periodic points?''} \hfill \cite[Question 6.16]{PS}
+\end{quote}
+followed in \cite{PS} by: \emph{``We suspect that even strong irreducible SFTs have periodic points (and thus dense
+periodic points [9]) on free groups, but we do not have a proof.''}
+\begin{quote}
+\emph{``(Q69313023) Do strongly irreducible SFTs on free groups have dense periodic points?''}\\
+\emph{``(Q60039472) Do contractible SFTs [Poirier-Salo, 2024] on free groups have dense periodic points?''}
+\hfill \cite{SaloPage}
+\end{quote}
+\begin{quote}
+\emph{``Question 1. Let $G$ be a residually finite group. Does every strongly irreducible subshift of finite type
+over $G$ contain a dense set of periodic configurations?''} \hfill \cite[Question 1]{CSC}
+\end{quote}
+Ceccherini-Silberstein and Coornaert prove that on a residually finite group a strongly irreducible SFT with one
+periodic point has dense periodic points, and note that it would suffice to find one periodic point. Frisch, Seward
+and Zucker \cite{FSZ} remark that it is open whether a strongly irreducible subshift without any invariant
+probability measure can exist on a non-amenable group; a periodic point carries an invariant measure (uniform on
+its finite orbit), so Theorem~\ref{thm:main} rules out SFT examples on free groups.
+
+\begin{inwords}
+\textbf{In words.} All three questions ask the same thing on free groups, at slightly different strengths: Poirier
+and Salo ask for one periodic point in the contractible case, Salo's page asks for dense periodic points in the
+strongly irreducible and contractible cases, and Ceccherini-Silberstein and Coornaert ask for dense periodic points
+on all residually finite groups (free groups are residually finite). Theorem~\ref{thm:main} answers the strongest
+version on free groups.
+\end{inwords}
+
+%======================================================================
+\section{Definitions}
+This section fixes notation and defines the five notions in the statement: subshifts of finite type, strong
+irreducibility, periodic points, contractibility, and graph subshifts (the special form to which the proof reduces).
+After each definition there is a worked example. All examples use the same alphabet $\{\zero,\one\}$; to keep the
+letters apart from the identity element $1$ of the group, letters are written in typewriter type. We follow \cite{PS}.
+
+\paragraph{Notation.} Throughout, $\F=\F_n$ ($n\ge1$) is the free group on $a_1,\dots,a_n$,
+$S=\{a_1^{\pm1},\dots,a_n^{\pm1}\}$, $|\cdot|$ the word length and $d(g,h)=|g^{-1}h|$. The ball of radius $r$ is
+$B_r=\{h:|h|\le r\}$. The alphabet $A$ is finite, and $\F$ acts on
+$A^\F$ by $(g\cdot x)_h=x_{g^{-1}h}$. For $x\in A^\F$ and $D\subset\F$, $x|D$ is the restriction.
+
+The metric $d$ is the path distance in the Cayley graph, which is the $2n$-regular tree: $g$ and $gt$ are joined by
+an edge for each $g\in\F$ and $t\in S$ (Figure~\ref{fig:tree}). We call the elements of $S$ \emph{directions}. Table~\ref{tab:notation}
+collects the symbols used later, with the place where each is defined.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\tikzset{v/.style={circle,fill=black,inner sep=1.3pt}}
+\foreach \ang/\lab in {0/{a_1},90/{a_2},180/{a_1^{-1}},270/{a_2^{-1}}} {
+  \draw (0,0) -- (\ang:1.6);
+  \node[v] at (\ang:1.6) {};
+  \node[font=\scriptsize] at (\ang+22:1.95) {$\lab$};
+  \foreach \d in {-40,0,40} {
+    \draw[gray] (\ang:1.6) -- ++(\ang+\d:0.9) node[circle,fill=gray,inner sep=1pt] {};
+  }
+}
+\node[v] at (0,0) {};
+\node[font=\small] at (0.3,-0.3) {$1$};
+\end{tikzpicture}
+\caption{The ball $B_2$ in the Cayley tree of $\F_2$. The identity $1$ has the four neighbours $a_1,a_2,a_1^{-1},a_2^{-1}$;
+each of these has three further neighbours (grey) at distance $2$ from $1$. So $|B_1|=5$ and $|B_2|=17$. Every vertex
+looks the same: it has $2n=4$ neighbours, and removing it splits the tree into $4$ branches.}
+\label{fig:tree}
+\end{figure}
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{p{3.2cm}p{9.2cm}p{2.6cm}}
+\hline
+Symbol & Meaning & See\\
+\hline
+$\F=\F_n$, $S$, $1$ & free group, its $2n$ directions, its identity element & Notation above\\
+$|g|$, $d$, $B_r$ & word length, tree distance, ball of radius $r$ around $1$ & Notation above\\
+$A$, $\zero,\one$ & finite alphabet; letters in examples & Notation above\\
+$X$, $R$ & the subshift; its strong irreducibility constant ($R\ge2$) & Section~2\\
+$r$ & radius of the window of the SFT (Lemma~\ref{lem:block}) & Lemma~\ref{lem:block}\\
+$E_t$, $X_E$ & allowed pairs in direction $t$; graph subshift & Section~2\\
+$W$, $W_i$ & a weight & Definition~\ref{def:weight}\\
+$y=(y_t)_{t\in S}$ & message family (from Section~4.3 on; in Lemma~\ref{lem:block}, $y$ is a point of $Y_r$) & Section~4.3\\
+$\Phi^\eps$, $\hat\Phi^\eps$, $E^\eps_t$ & softened tree recursion, normalized and not & Section~4.3\\
+$N$, $K=|A|^N$, $C_M$ & constants and sets of Lemma~\ref{lem:B} ($N$ in Example~\ref{ex:noSI} is local) & Section~4.4\\
+\hline
+\end{tabular}
+\caption{Notation. Two symbols have a second, local meaning, flagged in the table.}
+\label{tab:notation}
+\end{table}
+
+\subsection*{Subshifts of finite type}
+A subshift of finite type is described by a finite list of forbidden local pictures; its points are the colourings
+of the whole tree in which no forbidden picture appears anywhere.
+
+\begin{defn}[Subshift of finite type]
+A \emph{subshift of finite type} (SFT) $X\subset A^\F$ is given by a finite $D$ and a set of forbidden
+patterns on $D$: $x\in X$ iff for no $g$ is the pattern $h\mapsto x_{gh}$ ($h\in D$) forbidden.
+\end{defn}
+
+\begin{wexample}[Golden mean shift]
+Let $A=\{\zero,\one\}$, $D=B_1$, and forbid every pattern on $B_1$ that has $\one$ at the centre $1$ and also at
+some neighbour $t\in S$. The resulting SFT $X$ consists of the colourings of the tree in which no two neighbours both carry $\one$. The all-$\zero$
+colouring lies in $X$. So does the \emph{checkerboard} $x_g=\one$ if $|g|$ is even and $x_g=\zero$ if $|g|$ is odd:
+neighbours $g$ and $gt$ have lengths differing by exactly $1$, so they never both carry $\one$. (On the tree of $\F_2$
+this is the hard-core model on the $4$-regular tree.)
+\end{wexample}
+
+\subsection*{Strong irreducibility}
+Strong irreducibility says that what happens in one region of the tree does not constrain what happens in another
+region far away: any two legal colourings can be cut and glued.
+
+\begin{defn}[Strong irreducibility]
+A subshift $X$ is \emph{strongly irreducible} (SI) if there is $R$ such that for all $U,V\subset\F$ with
+$d(U,V)=\min_{u\in U,v\in V}d(u,v)\ge R$ and all $x,y\in X$ there is $z\in X$ with $z|U=x|U$, $z|V=y|V$. We only
+use finite $U,V$. Enlarging $R$ keeps SI, so we may take $R\ge2$.
+\end{defn}
+
+\begin{wexample}[An SI rule and a rule that is not SI]
+(a) The golden mean shift is SI with $R=2$. Given $x,y\in X$ and $U,V$ with $d(U,V)\ge2$, let $z=x$ on $U$, $z=y$ on
+$V$ and $z=\zero$ elsewhere. Check each edge $\{g,gt\}$: if both ends lie in $U$ (or both in $V$) the edge is legal
+because $x$ (or $y$) is; one end in $U$ and the other in $V$ is impossible since $d(U,V)\ge2$; in every other case
+one end carries $\zero$, and $\zero$ may sit next to anything.
+
+(b) The ``proper $2$-colouring'' rule, which forbids $\zero\zero$ and $\one\one$ on every edge, is not SI. Its only
+points are the checkerboard and its complement, since the letter at $1$ forces the letter at every $g$ (it alternates
+along the path from $1$ to $g$). Given any $R$, take $U=\{1\}$, $V=\{g\}$ with $|g|$ even and $|g|\ge R$; no point has
+$\zero$ at $1$ and $\one$ at $g$. Both of its points are periodic (see the next example), so SI is not necessary for
+periodic points; the theorem says it is sufficient for SFTs.
+\end{wexample}
+
+\subsection*{Periodic points}
+A periodic point is a colouring that repeats along a subgroup of finite index, so that it is determined by finitely
+many values.
+
+\begin{defn}[Periodic point]
+A point $x$ is \emph{periodic} if its stabilizer $\{g:g\cdot x=x\}$ has finite index, i.e.\ its orbit is
+finite.
+\end{defn}
+
+\begin{wexample}[The checkerboard is periodic]
+Word length modulo $2$ is a homomorphism $\F\to\mathbb{Z}/2$ (it is the sum of the exponents modulo $2$), so
+$|g^{-1}h|\equiv|g|+|h|\pmod 2$. For the checkerboard $x$ above this gives $(g\cdot x)_h=x_{g^{-1}h}=x_h$ for all $h$
+exactly when $|g|$ is even. The stabilizer is the subgroup of words of even length, of index $2$, and the orbit of $x$
+has $2$ points: $x$ and its complement.
+\end{wexample}
+
+\subsection*{Contractible subshifts}
+Contractibility is the notion in the question of Poirier and Salo. It is only used through the fact that it implies
+strong irreducibility (Corollary~\ref{cor:contr}).
+
+\begin{defn}[Contractible subshift]
+A subshift $X$ is \emph{contractible} if there is a block map $\chi:\{0,1\}^\F\times X\times X\to X$ with
+$\chi(\bar0,x,y)=x$, $\chi(\bar1,x,y)=y$ \cite{PS}.
+\end{defn}
+Here a block map is a continuous map that commutes with the action of $\F$; by the Curtis--Hedlund--Lyndon theorem
+(a standard fact) it computes the value at $g$ from the values on a finite ball around $g$, whose radius is the radius of the
+block map. Also $\bar0$ and $\bar1$ are the constant points. In words, one can deform $x$ into $y$ continuously and
+equivariantly, steered by a $\{0,1\}$-valued control colouring.
+
+\begin{wexample}[Full shift]
+For $X=\{\zero,\one\}^\F$ put $\chi(w,x,y)_g=x_g$ if $w_g=0$ and $\chi(w,x,y)_g=y_g$ if $w_g=1$. This block map has
+radius $0$, and $\chi(\bar0,x,y)=x$, $\chi(\bar1,x,y)=y$, so the full shift is contractible.
+\end{wexample}
+
+\subsection*{Graph subshifts}
+The proof works with SFTs whose rules only look at single edges. Lemma~\ref{lem:block} shows that this costs no
+generality.
+
+\begin{defn}[Graph subshift]
+A \emph{graph subshift} is given by relations $E_t\subset A\times A$ ($t\in S$) with
+$E_{t^{-1}}=E_t^{\mathsf T}$:
+$X_E=\{x:(x_g,x_{gt})\in E_t\text{ for all }g\in\F,\ t\in S\}$. This is Bowen's ``graph subshift'' \cite{Bowen}.
+On the Cayley tree of $\F$, a pattern on a finite set $J$ is \emph{legal} if every edge $\{g,gt\}$ inside $J$
+satisfies $(x_g,x_{gt})\in E_t$.
+\end{defn}
+The condition $E_{t^{-1}}=E_t^{\mathsf T}$ only says that the edge $\{g,gt\}$, read from the other end as
+$\{gt,(gt)t^{-1}\}$, imposes the same condition.
+
+\begin{wexample}[Golden mean as a graph subshift]
+The golden mean shift is the graph subshift with $E_t=\{\zero\zero,\zero\one,\one\zero\}$ for every $t\in S$ (here
+$\zero\one$ stands for the pair $(\zero,\one)$). The proper $2$-colouring rule is the graph subshift with
+$E_t=\{\zero\one,\one\zero\}$.
+\end{wexample}
+
+\paragraph{Summary.} We now have the vocabulary of the statement. The running example, the golden mean shift on
+$\F_2$, is an SI graph subshift with $R=2$ and has periodic points; the next section states the result for all SI
+SFTs.
+
+%======================================================================
+\section{Result}
+This section states the main theorem and its two corollaries. The proof of the theorem is in Section~4; the
+corollaries are deduced from it here.
+
+\begin{keyresult}
+\begin{theorem}\label{thm:main}
+Let $n\ge1$ and let $X\subset A^{\F_n}$ be a nonempty strongly irreducible SFT. Then the periodic points of $X$ are
+dense in $X$.
+\end{theorem}
+\end{keyresult}
+\statusline{proved here (Section~4); formalized in Lean, assuming Brouwer's theorem (Section~\ref{sec:checked}).}
+
+\begin{inwords}
+\textbf{In words.} ``Dense'' is meant in the product topology, so the theorem says: for every point $x\in X$ and every
+finite set $F'\subset\F$ there is a periodic point of $X$ that agrees with $x$ on $F'$. Every legal finite picture that
+occurs at all occurs inside a periodic point.
+\end{inwords}
+
+\begin{keyresult}
+\begin{corollary}\label{cor:contr}
+Every nonempty contractible SFT on $\F_n$ has dense periodic points. So the answer to Question~6.16 of \cite{PS}
+is no, and the answers to Q69313023 and Q60039472 are yes.
+\end{corollary}
+\end{keyresult}
+\begin{proof}
+A contractible subshift is strongly irreducible \cite[Lemma 6.13]{PS} (with radius $2r+1$ if the contraction has
+radius $r$). Apply Theorem~\ref{thm:main}.
+\end{proof}
+\statusline{proved in the note from Theorem~\ref{thm:main} and \cite[Lemma 6.13]{PS}, not formalized.}
+
+\begin{corollary}
+Every nonempty SI SFT on $\F_n$ carries an $\F_n$-invariant Borel probability measure of full support.
+\end{corollary}
+\begin{proof}
+Choose periodic points $x_1,x_2,\dots$ that are dense in $X$, let $\mu_k$ be the uniform measure on the orbit of
+$x_k$, and take $\sum_k2^{-k}\mu_k$.
+\end{proof}
+\statusline{proved in the note from Theorem~\ref{thm:main}, not formalized.}
+
+\begin{inwords}
+\textbf{In words.} The uniform measure on a finite orbit is invariant, and a weighted sum of countably many such
+measures, one for each point of a dense sequence, gives positive mass to every nonempty open set. (The space $X$ is a
+compact metric space, so a dense sequence exists.) In particular no nonempty SFT on a free group is an example of the
+kind asked about by Frisch, Seward and Zucker.
+\end{inwords}
+
+\paragraph{Summary.} Everything now rests on Theorem~\ref{thm:main}. The next section proves it.
+
+%======================================================================
+\section{Proof}
+This section proves Theorem~\ref{thm:main}. The roadmap below lists the five steps; Figure~\ref{fig:map} shows how
+they depend on each other.
+
+\paragraph{Roadmap.}
+\begin{enumerate}
+\item Reduce to a graph subshift in which every letter occurs; density becomes ``every letter occurs at the
+identity of some periodic point'' (Lemma~\ref{lem:block}).
+\item Bowen's weight lemma: a weight positive on a letter $a$ gives a periodic point with $x_1=a$
+(Lemma~\ref{lem:bowen}).
+\item The tree recursion (belief propagation) map $\Phi$; a positive fixed point gives a weight positive on every
+letter (Lemma~\ref{lem:A}).
+\item SI gives a bound on the ratios of the $R$-fold iterate, uniform in a softening parameter $\eps$
+(Lemma~\ref{lem:B}).
+\item Brouwer for the softened map, then $\eps\to0$, gives a positive fixed point (Lemma~\ref{lem:C}).
+\end{enumerate}
+
+\begin{proofidea}
+\textbf{Idea of the proof.} A periodic point is the same thing as a finite ``model'' of the tree: a finite set with
+$n$ permutations on it, whose elements are coloured so that each permutation step obeys the rules. Bowen's lemma says
+that such a model exists as soon as one can write down consistent frequencies for letters and for edges (a
+\emph{weight}). We find a weight by solving the natural equations on the infinite tree: the belief-propagation
+recursion, in which each vertex passes to each neighbour a probability vector over letters. A positive solution gives
+a weight at once. The difficulty is that, because some letter pairs are forbidden outright, a solution might put
+probability $0$ on some letters. So we soften the rules (forbidden pairs get a small weight $\eps$ instead of $0$),
+get a solution for each $\eps$ from Brouwer's theorem, and use strong irreducibility to show that these solutions stay
+a fixed distance away from zero as $\eps\to0$. The limit is the positive solution we need.
+\end{proofidea}
+
+%----------------------------------------------------------------------
+\subsection{Reduction to graph subshifts}
+An SFT may have rules that look at a large window. The standard higher-block recoding replaces each point by the
+picture it shows in the ball of radius $r$ around each vertex; the new rules only ask neighbouring pictures to agree
+where they overlap. This subsection checks that the recoding keeps everything the theorem needs.
+
+\begin{lemma}\label{lem:block}
+Let $X$ be an SFT whose forbidden patterns are supported in $B_r$, $r\ge1$, and SI with constant $R$. Let
+$A_r=\{x|B_r:x\in X\}$ and let $Y_r\subset A_r^\F$ be the graph subshift with
+$E_t=\{(p,q)\in A_r^2: p(h)=q(t^{-1}h)\text{ for all }h\in B_r\cap tB_r\}$. Then
+$\Psi:X\to Y_r$, $\Psi(x)_g=(h\mapsto x_{gh})_{h\in B_r}$, is a shift-commuting homeomorphism with inverse
+$y\mapsto(g\mapsto y_g(1))$. $Y_r$ is SI with constant $R+2r$, and every letter of $A_r$ occurs in $Y_r$.
+\end{lemma}
+\statusline{a standard recoding, proved here in full; formalized in the form needed for density (Section~\ref{sec:checked}).}
+
+\begin{inwords}
+\textbf{In words.} Recoding each point by the patterns it shows in radius-$r$ balls turns $X$ into an
+equivalent subshift whose rules involve only neighbouring vertices. Strong irreducibility survives with a slightly
+larger constant, and every new letter is used by some point.
+\end{inwords}
+
+\begin{proof}
+First, $\Psi(x)\in Y_r$ and $\Psi$ commutes with the shift by direct substitution. Conversely let $y\in Y_r$ and
+$x_g:=y_g(1)$. Fix $g$ and $h\in B_r$, write $h=s_1\cdots s_k$ reduced ($k=|h|\le r$) and $g_i=gs_1\cdots s_i$.
+Then $g_i^{-1}gh=s_{i+1}\cdots s_k$ has length $k-i\le r$, and the defining relation of $E_{s_{i+1}}$ at $g_i$ gives
+$y_{g_i}(s_{i+1}\cdots s_k)=y_{g_{i+1}}(s_{i+2}\cdots s_k)$. Chaining, $y_g(h)=y_{gh}(1)=x_{gh}$. So the pattern
+$h\mapsto x_{gh}$ on $B_r$ equals $y_g\in A_r$, which occurs in $X$ and therefore contains no forbidden pattern;
+hence $x\in X$ and $\Psi(x)=y$. (This is where the tree structure helps: the path from $g$ to $gh$ stays inside the
+ball of radius $r$ around $g$, so the local agreements can be chained along it.)
+
+For SI: given $U,V$ with $d(U,V)\ge R+2r$ and $y=\Psi(x)$, $y'=\Psi(x')$, glue $x$
+on $UB_r$ and $x'$ on $VB_r$ (these are at distance $\ge R$) to get $z\in X$; then $\Psi(z)$ agrees with $y$ on $U$
+and with $y'$ on $V$. Finally, every $p\in A_r$ is $\Psi(x)_1$ for some $x\in X$ with $x|B_r=p$.
+\end{proof}
+
+\begin{wexample}[Recoding the golden mean shift with $r=1$]
+The ball $B_1$ of $\F_2$ has $5$ vertices: the centre $1$ and its $4$ neighbours. A pattern on $B_1$ occurs in the
+golden mean shift exactly when it is legal there: with centre $\zero$ the four outer letters are arbitrary ($2^4=16$
+patterns; each extends by writing $\zero$ everywhere else), and with centre $\one$ all four must be $\zero$ ($1$ pattern).
+So $|A_1|=17$. For a direction $t$ one has $B_1\cap tB_1=\{1,t\}$ (the other elements $ts$ of $tB_1$ have length $2$),
+so $(p,q)\in E_t$ means $p(1)=q(t^{-1})$ and $p(t)=q(1)$: the two star patterns agree on the edge they share.
+\end{wexample}
+
+Since cylinders $\{x:x|B_r=p\}$, $p\in A_r$, $r\ge r_0$, form a base of $X$, and $\Psi$ preserves stabilizers,
+\emph{Theorem~\ref{thm:main} follows once we show: for every SI graph subshift $X=X_E$ in which every letter
+occurs, and every letter $a$, there is a periodic $x\in X$ with $x_1=a$.} Fix such $X$, with SI constant $R\ge2$.
+
+Here $r_0$ is the radius of a ball containing the window of the forbidden patterns. Spelled out: to find a periodic
+point of the original subshift that agrees with a given point on $B_r$, apply the displayed claim to the recoded
+subshift $Y_r$ and the letter $p=x|B_r$, and pull the periodic point back by $\Psi^{-1}$; periodicity is kept because
+$\Psi$ commutes with the action.
+
+Two facts about such $X$, used below. (i) Every row and every column of every $E_t$ is nonempty (each letter occurs
+in a point, and that point has neighbours in all directions; columns by $E_{t^{-1}}=E_t^{\mathsf T}$). (ii) Every
+legal pattern on a finite connected set $J\subset\F$ extends to a point of $X$: in the tree, a vertex adjacent to
+$J$ and outside it has exactly one neighbour in $J$, so by (i) the pattern can be extended one vertex at a time, in
+order of distance from $J$; the limit is in $X$.
+
+Fact (ii) is special to trees: on a grid a new vertex can have several already-coloured neighbours, and then (i) is no
+longer enough to continue. For the golden mean shift both facts are visible directly: $\zero$ may follow any letter,
+so every row and column of $E_t$ contains $\zero$.
+
+\paragraph{Summary.} From now on $X=X_E$ is an SI graph subshift in which every letter occurs, with SI constant
+$R\ge2$, and the goal is one periodic point with a prescribed letter at the identity.
+
+%----------------------------------------------------------------------
+\subsection{Bowen's weight lemma}
+How can one produce a periodic point? A periodic point is unrolled from a finite coloured ``Schreier graph''. Bowen
+observed that on a free group it suffices to know the \emph{frequencies} such a finite graph would have: how often
+each letter occurs, and how often each pair of letters occurs across an edge in each direction. The consistency
+conditions on these frequencies are the row and column sums below.
+
+\begin{definition}\label{def:weight}
+A \emph{weight} is a function $W:A\to[0,\infty)$ together with, for each generator $a_i$, a matrix
+$W_i:A\times A\to[0,\infty)$ supported on $E_{a_i}$, with row sums $\sum_bW_i(a,b)=W(a)$ and column sums
+$\sum_aW_i(a,b)=W(b)$.
+\end{definition}
+
+\begin{wexample}[A weight for the golden mean shift]
+For the golden mean shift on $\F_2$ take $W(\zero)=2$, $W(\one)=1$ and, for $i=1,2$, $W_i(\zero,\zero)=W_i(\zero,\one)
+=W_i(\one,\zero)=1$, $W_i(\one,\one)=0$. The support avoids the forbidden pair $\one\one$. Row sums: $1+1=2=W(\zero)$
+and $1+0=1=W(\one)$. Column sums: $1+1=2=W(\zero)$ and $1+0=1=W(\one)$. So this is a weight, positive on both letters.
+\end{wexample}
+
+\begin{lemma}[{\cite[Lemma 2.3]{Bowen}}]\label{lem:bowen}
+If $W$ is a weight with $W(a_0)>0$, then there is a periodic $x\in X$ with $x_1=a_0$.
+\end{lemma}
+\statusline{see \cite[Lemma 2.3]{Bowen}; proof reproduced for completeness; formalized.}
+
+\begin{proof}
+The conditions are linear with integer coefficients, so the nonempty polyhedron
+$\{\text{weights}: W(a_0)\ge1\}$ contains a rational point; scaling, we may assume all values are integers.
+Let $\Omega=\bigsqcup_a\Omega(a)$ with $|\Omega(a)|=W(a)$ and call $a$ the colour of the elements of $\Omega(a)$. For each $i$,
+partition each $\Omega(a)$ into sets $\mathrm{Out}_i(a,b)$ of sizes $W_i(a,b)$ (possible by the row sums) and each $\Omega(b)$
+into sets $\mathrm{In}_i(a,b)$ of sizes $W_i(a,b)$ (column sums), and choose bijections
+$\mathrm{Out}_i(a,b)\to\mathrm{In}_i(a,b)$; together they form a permutation $\pi_i$ of $\Omega$. Let $\F$ act on $\Omega$ on
+the right by $k\cdot a_i=\pi_i(k)$; this is possible because $\F$ is free, so any choice of $n$ permutations defines an
+action. Pick $k_0\in \Omega(a_0)$ and set $x_f=$ colour of $k_0\cdot f$.
+
+Now check the rules. If $l=k_0\cdot f$
+has colour $a$ and $\pi_i(l)$ has colour $b$, then $l\in\mathrm{Out}_i(a,b)$, so $W_i(a,b)>0$ and
+$(a,b)\in E_{a_i}$: thus $(x_f,x_{fa_i})\in E_{a_i}$, and $(x_f,x_{fa_i^{-1}})\in E_{a_i^{-1}}$ follows by
+transposing. So $x\in X$ and $x_1=a_0$. Finally, periodicity. The stabilizer $H$ of $k_0$ has finite index since $\Omega$ is finite, and for
+$h\in H$, $(h\cdot x)_f=x_{h^{-1}f}=$ colour of $k_0\cdot h^{-1}f=$ colour of $k_0\cdot f=x_f$.
+\end{proof}
+
+\begin{inwords}
+\textbf{In words.} Consistent letter and edge frequencies can always be realised by a finite set with $n$ coloured
+permutations, and following the permutations from a starting element of colour $a_0$ spells out a periodic point with
+$a_0$ at the identity.
+\end{inwords}
+
+\begin{wexample}[Bowen's construction on the weight above]
+The weight above is already integral. Take $\Omega=\{k,k',l\}$ with $k,k'$ of colour $\zero$ and $l$ of colour $\one$.
+For $i=1$ choose $\mathrm{Out}_1(\zero,\zero)=\{k\}$, $\mathrm{Out}_1(\zero,\one)=\{k'\}$, $\mathrm{Out}_1(\one,\zero)=\{l\}$
+and $\mathrm{In}_1(\zero,\zero)=\{k\}$, $\mathrm{In}_1(\zero,\one)=\{l\}$, $\mathrm{In}_1(\one,\zero)=\{k'\}$; this gives
+$\pi_1$: $k\mapsto k$, $k'\mapsto l$, $l\mapsto k'$. For $i=2$ make the other choice, $\pi_2$: $k'\mapsto k'$,
+$k\mapsto l$, $l\mapsto k$ (Figure~\ref{fig:bowen}). Start at $k_0=l$, so $a_0=\one$. Then $x_1=\one$,
+$x_{a_1}=\text{colour of }k'=\zero$, $x_{a_2}=\text{colour of }k=\zero$, $x_{a_1a_1}=\text{colour of }\pi_1(k')=\one$,
+$x_{a_1a_2}=\text{colour of }\pi_2(k')=\zero$. Every step from a $\one$ leads to a $\zero$, as the rule requires.
+The orbit of $l$ under the action is all of $\Omega$, so the stabilizer of $l$ has index $3$ and $x$ has at most $3$
+points in its orbit.
+\end{wexample}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\tikzset{el/.style={draw,circle,minimum size=7mm,inner sep=0pt}}
+\node[el] (k) at (0,0) {$k$};
+\node[el] (kp) at (4,0) {$k'$};
+\node[el,fill=gray!30] (l) at (2,-2) {$l$};
+\node[font=\scriptsize] at (0,0.65) {colour $\zero$};
+\node[font=\scriptsize] at (4,0.65) {colour $\zero$};
+\node[font=\scriptsize] at (2,-2.65) {colour $\one$};
+\draw[->,thick] (k) to[loop left] (k);
+\draw[->,thick] (kp) to[bend left=15] (l);
+\draw[->,thick] (l) to[bend left=15] (kp);
+\draw[->,thick,dashed] (kp) to[loop right] (kp);
+\draw[->,thick,dashed] (k) to[bend left=15] (l);
+\draw[->,thick,dashed] (l) to[bend left=15] (k);
+\node[font=\small] at (6.6,-0.6) {solid: $\pi_1$};
+\node[font=\small] at (6.6,-1.1) {dashed: $\pi_2$};
+\end{tikzpicture}
+\caption{A finite model for the golden mean shift on $\F_2$ built by Bowen's lemma from the weight $W(\zero)=2$,
+$W(\one)=1$. Each permutation sends the colour-$\one$ element to a colour-$\zero$ element and back, and never joins
+$\one$ to $\one$. Unrolling the action from $l$ gives a periodic point with $\one$ at the identity.}
+\label{fig:bowen}
+\end{figure}
+
+So it suffices to find \emph{a weight with $W(a)>0$ for every letter $a$.}
+
+\paragraph{Summary.} Producing periodic points has become a question about the existence of one positive solution of
+a finite system of linear equations. The rest of the proof finds such a solution from the infinite tree.
+
+%----------------------------------------------------------------------
+\subsection{Messages and the tree recursion}
+Where could a weight come from? On a finite tree one can count legal colourings branch by branch, and on the infinite
+tree we use the recursion that does this counting, as in belief propagation: each vertex reports to its neighbour, for each letter, how much ``room'' the branch
+behind it leaves (Figure~\ref{fig:message}).
+
+Let $\Delta^\circ$ be the set of strictly positive probability vectors on $A$. A \emph{message family} is
+$y=(y_t)_{t\in S}\in(\Delta^\circ)^S$. (Heuristically, $y_t(a)$ is the relative weight of the branch of the tree
+hanging off a vertex in direction $t$, given that the vertex has letter $a$.) For $\eps\ge0$ let
+$E^\eps_t(a,b)=\1_{E_t}(a,b)+\eps$ and
+\[
+\hat\Phi^\eps_t(y)(a)=\sum_bE^\eps_t(a,b)\prod_{t'\in S,\,t'\ne t^{-1}}y_{t'}(b),\qquad
+\Phi^\eps_t(y)=\hat\Phi^\eps_t(y)\Big/\sum_a\hat\Phi^\eps_t(y)(a).
+\]
+Here $b$ is the letter at the neighbour $gt$ of a vertex $g$, and $t'$ ranges over the $2n-1$ directions leading
+away from $g$. By fact (i), $\hat\Phi^\eps_t(y)(a)>0$ for all $a$, so $\Phi^\eps:(\Delta^\circ)^S\to(\Delta^\circ)^S$
+is well defined and continuous. Write $\Phi=\Phi^0$.
+
+The parameter $\eps$ is the softening: with $\eps>0$ a forbidden pair is not excluded but only penalised. All messages
+are the same at every vertex (they depend only on the direction), which reflects that the tree looks the same from
+every vertex.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\tikzset{v/.style={circle,fill=black,inner sep=1.4pt}}
+\draw[gray] (0,0) -- (-1.2,0.9);
+\draw[gray] (0,0) -- (-1.4,0);
+\draw[gray] (0,0) -- (-1.2,-0.9);
+\draw[thick] (0,0) -- node[above,font=\small] {$t$} (2.2,0);
+\draw (2.2,0) -- node[above left,font=\scriptsize] {$t'$} (3.6,1.1);
+\draw (2.2,0) -- node[above,font=\scriptsize] {$t'$} (3.8,0);
+\draw (2.2,0) -- node[below left,font=\scriptsize] {$t'$} (3.6,-1.1);
+\draw[dotted] (3.6,1.1) -- (4.4,1.5);
+\draw[dotted] (3.8,0) -- (4.7,0);
+\draw[dotted] (3.6,-1.1) -- (4.4,-1.5);
+\node[v] at (0,0) {};
+\node[v] at (2.2,0) {};
+\node[v] at (3.6,1.1) {};
+\node[v] at (3.8,0) {};
+\node[v] at (3.6,-1.1) {};
+\node[font=\small] at (0,-0.35) {$g$};
+\node[font=\small] at (2.05,-0.35) {$gt$};
+\draw[dashed,blue!60!black] (3.3,0) ellipse (1.9 and 1.9);
+\node[font=\small,blue!60!black] at (3.3,2.2) {branch in direction $t$: message $y_t$};
+\end{tikzpicture}
+\caption{The message $y_t(a)$ summarises the branch hanging off $g$ in direction $t$ (inside the dashed circle),
+given that $g$ carries $a$. One step of the recursion computes it from the letter $b$ at $gt$ (weighted by
+$E^\eps_t(a,b)$) and the $2n-1$ messages $y_{t'}(b)$ coming from the directions $t'\ne t^{-1}$ that lead further away
+from $g$. The grey edges at $g$ belong to other branches and do not enter. Drawn for $n=2$.}
+\label{fig:message}
+\end{figure}
+
+\begin{wexample}[One step of the recursion for the golden mean shift]
+Take $\F_2$, the golden mean shift, $\eps=0$ and uniform messages $y_t=(\tfrac12,\tfrac12)$. There are $2n-1=3$
+outward directions, so $\hat\Phi_t(y)(\zero)=\sum_{b}\1_{E_t}(\zero,b)\,y(b)^3=\tfrac18+\tfrac18=\tfrac14$ and
+$\hat\Phi_t(y)(\one)=y(\zero)^3=\tfrac18$ (after $\one$ only $\zero$ may follow). Normalising,
+$\Phi_t(y)=(\tfrac23,\tfrac13)$. In terms of the ratio $z=y_t(\one)/y_t(\zero)$ (the same for all $t$ by symmetry),
+one step is $z\mapsto 1/(1+z^3)$: from $z=1$ one gets $\tfrac12$, then $\tfrac89$, then $729/1241\approx0.587$.
+The iteration oscillates; in general nothing guarantees that iterating converges, which is why the proof gets its
+fixed point from Brouwer's theorem instead.
+\end{wexample}
+
+The next lemma is where a fixed point pays off: the products of messages at a vertex and across an edge are exactly
+consistent letter and edge frequencies.
+
+\begin{lemma}\label{lem:A}
+If $y\in(\Delta^\circ)^S$ and $\Phi(y)=y$, write $\hat\Phi_t(y)=\lambda_ty_t$ with $\lambda_t>0$, and put
+\[
+W(a)=\prod_{t\in S}y_t(a),\qquad
+W(a,b;t)=\lambda_t^{-1}\Big[\prod_{t'\ne t}y_{t'}(a)\Big]\1_{E_t}(a,b)\Big[\prod_{t'\ne t^{-1}}y_{t'}(b)\Big].
+\]
+Then $W$ with $W_i=W(\cdot,\cdot;a_i)$ is a weight, and $W(a)>0$ for every $a$.
+\end{lemma}
+\statusline{proved here (a direct computation, standard for tree recursions); formalized.}
+
+\begin{inwords}
+\textbf{In words.} At a positive fixed point, ``letter $a$ at a vertex'' gets weight equal to the product of the
+messages arriving from all $2n$ directions, and ``letters $a,b$ across an edge in direction $t$'' gets the product of
+the messages arriving at the two ends from everywhere else. These numbers satisfy Bowen's row and column conditions.
+\end{inwords}
+
+\begin{proof}
+Row sums, for every $t\in S$:
+$\sum_bW(a,b;t)=\lambda_t^{-1}\prod_{t'\ne t}y_{t'}(a)\cdot\hat\Phi_t(y)(a)=\prod_{t'\ne t}y_{t'}(a)\,y_t(a)=W(a)$.
+The column sums need one more observation, a symmetry between the two ends of an edge.
+Since $\1_{E_{t^{-1}}}(b,a)=\1_{E_t}(a,b)$, the formula gives $W(b,a;t^{-1})=(\lambda_t/\lambda_{t^{-1}})W(a,b;t)$.
+Summing over all $a,b$ and using the row sums for $t$ and for $t^{-1}$, both sides total $\sum_aW(a)>0$; hence
+$\lambda_t=\lambda_{t^{-1}}$ and $W(b,a;t^{-1})=W(a,b;t)$. Column sums: $\sum_aW(a,b;t)=\sum_aW(b,a;t^{-1})=W(b)$.
+The matrix $W(\cdot,\cdot;t)$ is supported on $E_t$, and $W(a)>0$ because all entries of $y$ are positive.
+\end{proof}
+
+\noindent\emph{Numerical illustration.} For the golden mean shift on $\F_2$ ($E_t=\{\zero\zero,\zero\one,\one\zero\}$ for all $t$; the
+hard-core model on the $4$-regular tree), by symmetry $z=y_t(\one)/y_t(\zero)$ satisfies $z=1/(1+z^3)$, i.e.\
+$z^4+z-1=0$, $z\approx0.7245$; then $W(\one)/W(\zero)=z^4=1-z$, so the normalized weight is $W\approx(0.7840,\,0.2160)$.
+
+\noindent How to check these numbers by hand: $0.7245^2\approx0.5249$ and $0.5249^2\approx0.2755$, so
+$z^4+z\approx0.2755+0.7245=1.0000$. The weight $W(a)=\prod_ty_t(a)$ is a product of $4$ messages, so
+$W(\one)/W(\zero)=z^4$, and $z^4=1-z$ is the fixed-point equation again. Normalising,
+$W(\one)=0.2755/1.2755\approx0.2160$ and $W(\zero)\approx0.7840$. This weight is not rational, but Bowen's lemma
+needs only that it is positive on the chosen letter: its proof then replaces it by a rational weight that is still
+positive on that letter.
+
+\paragraph{Summary.} A \emph{positive} fixed point of $\Phi$ gives the weight we need. Finding a fixed point is easy
+once $\eps>0$ (Brouwer); the danger is that as $\eps\to0$ the fixed points drift to the boundary of the simplex, where
+some messages vanish. The next subsection rules this out.
+
+%----------------------------------------------------------------------
+\subsection{The strong irreducibility bound}
+This is the heart of the proof, and the only place where strong irreducibility does real work. We show that after $R$
+steps of the recursion, the message in any direction gives no letter more than $K$ times the weight of any other
+letter, where $K$ depends only on $|A|$, $n$ and $R$, and not on the input messages or on $\eps$.
+
+Why should this be true? Running the recursion $R$ times expresses a message as a sum over all labellings of a branch
+of depth $R$. Strong irreducibility says that the letter at the root and the letters at depth $R$ (distance $R$ away)
+can be chosen independently. So every labelling with root letter $a$ can be converted into one with root letter $a'$,
+keeping the depth-$R$ letters, by changing only the letters at depths $1,\dots,R-1$; there are at most $K$ ways to undo
+such a change. Figure~\ref{fig:branch} shows the surgery.
+
+Let $N=\sum_{j=1}^{R-1}(2n-1)^{j-1}$ and $K=|A|^N$. For $M\ge1$ let
+$C_M=\{y\in(\Delta^\circ)^S: y_t(a)\le My_t(a')\text{ for all }t,a,a'\}$; it is compact (its entries are at least
+$1/(M|A|)$) and convex.
+
+\begin{lemma}\label{lem:B}
+For every $\eps\in[0,1]$ and every $y\in(\Delta^\circ)^S$, $(\Phi^\eps)^R(y)\in C_K$. ($K$ does not depend on
+$\eps$.)
+\end{lemma}
+\statusline{proved here, the step not found in the sources searched; formalized with a larger constant, also independent of $\eps$ and $y$.}
+
+\begin{inwords}
+\textbf{In words.} However lopsided the incoming messages are, and however small the softening, $R$ rounds of the
+recursion produce messages in which no letter is more than $K$ times as likely as any other.
+\end{inwords}
+
+\begin{wexample}[Why $R$ steps are needed, golden mean shift, $\eps=0$]
+Here $n=2$, $|A|=2$ and $R=2$, so $N=(2n-1)^0=1$ and $K=2^1=2$. After one step,
+$\hat\Phi_t(y)(\zero)/\hat\Phi_t(y)(\one)=1+\prod_{t'\ne t^{-1}}y_{t'}(\one)/y_{t'}(\zero)$, which is unbounded if the
+input messages favour $\one$ strongly: one step is not enough. After two steps, write $u_{t'}=\hat\Phi_{t'}(y)$. Then
+$\hat\Phi_t(u)(\zero)=\prod_{t'}u_{t'}(\zero)+\prod_{t'}u_{t'}(\one)$ and $\hat\Phi_t(u)(\one)=\prod_{t'}u_{t'}(\zero)$,
+the products running over the $3$ directions $t'\ne t^{-1}$. Since $u_{t'}(\one)=\prod_s y_s(\zero)$ is one of the
+two terms of $u_{t'}(\zero)=\prod_s y_s(\zero)+\prod_s y_s(\one)$ (products over the $3$ directions $s\ne t'^{-1}$), we
+have $u_{t'}(\one)<u_{t'}(\zero)$. Hence the ratio $\hat\Phi_t(u)(\zero)/\hat\Phi_t(u)(\one)$ lies strictly between
+$1$ and $2=K$, whatever $y$ is, and the reverse ratio is below $1$, as Lemma~\ref{lem:B} predicts. (Normalisation does not change ratios; see the first
+step of the proof.)
+\end{wexample}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\tikzset{vin/.style={circle,fill=black,inner sep=1.6pt},
+         vout/.style={circle,draw,fill=white,inner sep=1.6pt}}
+\node[vin,label=right:{$\rho$ (root, letter $a$, then $a'$)}] (r) at (0,0) {};
+\node[vin] (u) at (0,-1) {};
+\node[vin] (v1) at (-2.4,-2) {};
+\node[vin] (v2) at (0,-2) {};
+\node[vout] (v3) at (2.4,-2) {};
+\node[vin] (w11) at (-3.2,-3) {};
+\node[vout] (w12) at (-2.4,-3) {};
+\node[vin] (w13) at (-1.6,-3) {};
+\node[vin] (w21) at (-0.8,-3) {};
+\node[vin] (w22) at (0,-3) {};
+\node[vout] (w23) at (0.8,-3) {};
+\node[vout] (w31) at (1.6,-3) {};
+\node[vout] (w32) at (2.4,-3) {};
+\node[vout] (w33) at (3.2,-3) {};
+\draw[thick] (r) -- node[left,font=\scriptsize] {$t$} (u);
+\draw[thick] (u) -- (v1);
+\draw[thick] (u) -- (v2);
+\draw[thick,dashed,red!70!black] (u) -- (v3);
+\draw[thick] (v1) -- (w11);
+\draw[thick,dashed,red!70!black] (v1) -- (w12);
+\draw[thick] (v1) -- (w13);
+\draw[thick] (v2) -- (w21);
+\draw[thick] (v2) -- (w22);
+\draw[thick,dashed,red!70!black] (v2) -- (w23);
+\draw[gray] (v3) -- (w31);
+\draw[gray] (v3) -- (w32);
+\draw[gray] (v3) -- (w33);
+\node[font=\scriptsize,anchor=east] at (-4.0,0) {depth $0$};
+\node[font=\scriptsize,anchor=east] at (-4.0,-1) {depth $1$};
+\node[font=\scriptsize,anchor=east] at (-4.0,-2) {depth $2$};
+\node[font=\scriptsize,anchor=east] at (-4.0,-3) {depth $3=R$};
+\node[font=\scriptsize,blue!60!black] at (0,-3.6) {$Q$: the black vertices at depth $R$ (their letters are kept)};
+\end{tikzpicture}
+\caption{The surgery in the proof of Lemma~\ref{lem:B}, drawn for $n=2$ and $R=3$ (only the branch in direction $t$ is
+shown). Solid edges are allowed under the labelling $\sigma$ with root letter $a$; red dashed edges are forbidden.
+Black vertices form $P_0$, those reachable from the root $\rho$ along allowed edges; white vertices are not reachable.
+To change the root letter to $a'$, strong irreducibility (applied to $\{\rho\}$ and $Q$, which are at distance $R$)
+supplies a legal labelling that has $a'$ at $\rho$ and agrees with $\sigma$ on $Q$; it is copied onto the black vertices at
+depths $1,\dots,R-1$. White vertices and the depth-$R$ letters are untouched, the black region becomes fully legal, and
+each red edge, already penalised by $\eps$, is penalised at most as much as before.}
+\label{fig:branch}
+\end{figure}
+
+\begin{proof}
+\emph{Step 1: normalisation does not matter.}
+Each $\hat\Phi^\eps_t$ is multilinear in $(y_{t'})_{t'\ne t^{-1}}$, so rescaling the $y_{t'}$ by positive constants
+rescales $\hat\Phi^\eps_t(y)$ by a positive constant. Hence $(\Phi^\eps)^R(y)_t$ is a positive multiple of
+$(\hat\Phi^\eps)^R(y)_t$ (the unnormalized map iterated on positive vectors), and ratios may be computed from the
+latter.
+
+\emph{Step 2: the expansion over labellings of a branch.}
+Fix $t$. Let the \emph{branch} be the root $\rho=1$ together with the vertices $u$ at depths $1,\dots,R$ of
+the subtree through $t$ (reduced words beginning with $t$, of length $\le R$); depth $j$ has $(2n-1)^{j-1}$
+vertices, so depths $1,\dots,R-1$ have $N$ vertices in total. Expanding $R$ times,
+\[
+(\hat\Phi^\eps)^R(y)_t(a)=\sum_\sigma w_\eps(\sigma)L(\sigma),
+\]
+where $\sigma$ ranges over labellings of the branch vertices at depths $1..R$ by letters, the root carries $a$,
+$w_\eps(\sigma)$ is the product over the edges of the branch (including the edge at the root) of $E^\eps$ of its
+end-labels (so $1+\eps$ on allowed edges and $\eps$ on forbidden ones), and $L(\sigma)$ is the product over depth-$R$
+vertices $u$ of $\prod_{t'}y_{t'}(\sigma(u))$ over the $2n-1$ outward directions $t'$; $L$ depends only on the
+labels at depth $R$.
+(For $R=1$ this is just the definition of $\hat\Phi^\eps_t$; each further step replaces every input message by one more
+level of the branch.)
+
+\emph{Step 3: the surgery.}
+Fix $a'\in A$. Given $\sigma$ (with root letter $a$) we build $\sigma'$ (with root letter $a'$). Let $P_0$ be the
+set of branch vertices joined to $\rho$ by a path of allowed edges (under $a$ and $\sigma$), and
+$Q=P_0\cap\{\text{depth }R\}$. The pattern on $P_0\cup\{\rho\}$ is legal and connected, so by fact (ii) it extends
+to a point of $X$. Apply SI to $U=\{\rho\}$ (a point with letter $a'$ at $\rho$, which exists since $a'$ occurs)
+and $V=Q$ (the extension just found): $d(U,V)=R$, so there is $z\in X$ with $z_\rho=a'$ and $z|Q=\sigma|Q$. (If
+$Q=\emptyset$, take any $z$ with $z_\rho=a'$.) Put $\sigma'=z$ on $P_0\cap\{\text{depths }1..R-1\}$ and
+$\sigma'=\sigma$ elsewhere. This is the only place in the proof where strong irreducibility does real work: it
+glues a single vertex to a possibly large set of vertices at distance $R$.
+
+\emph{Step 4: what the surgery does to each factor.}
+\begin{itemize}
+\item Depth-$R$ labels are unchanged, so $L(\sigma')=L(\sigma)$.
+\item Edges with both ends in $P_0\cup\{\rho\}$ now carry labels from $z\in X$, so they are allowed and have weight
+$1+\eps$. An edge from $u\in P_0\cup\{\rho\}$ to a vertex $v\notin P_0$ has $u$ as the parent of $v$ ($P_0\cup\{\rho\}$
+contains the path from $\rho$ to each of its vertices); it was forbidden under $\sigma$ (else $v\in P_0$), so its
+weight was $\eps$ and is now $\ge\eps$. All other edges are unchanged. Hence $w_\eps(\sigma')\ge w_\eps(\sigma)$.
+\item The labelling $\sigma$ is determined by $\sigma'$ and the labels of $\sigma$ at depths $1..R-1$; so $\sigma\mapsto\sigma'$ is
+at most $K$-to-one.
+\end{itemize}
+The second item is where the softening is handled: the edges that leave the reachable region were already penalised,
+so changing the letters inside the region cannot make them worse. This is why the bound does not depend on $\eps$.
+
+\emph{Step 5: conclusion.}
+Therefore $(\hat\Phi^\eps)^R(y)_t(a')\ge\sum_{\sigma'\in\mathrm{image}}w_\eps(\sigma')L(\sigma')\ge
+K^{-1}\sum_\sigma w_\eps(\sigma)L(\sigma)=K^{-1}(\hat\Phi^\eps)^R(y)_t(a)$.
+\end{proof}
+
+\paragraph{Summary.} After $R$ steps every message lies in the fixed compact set $C_K$, uniformly in the softening.
+This is exactly the compactness needed to pass to the limit $\eps\to0$.
+
+%----------------------------------------------------------------------
+\subsection{A positive fixed point}
+We now combine the pieces: Brouwer's theorem gives a fixed point for each $\eps>0$, Lemma~\ref{lem:B} traps it in
+$C_K$, and a limit point as $\eps\to0$ is a positive fixed point of the unsoftened map.
+
+\begin{lemma}\label{lem:C}
+$\Phi$ has a fixed point in $C_K$.
+\end{lemma}
+\statusline{proved here using Brouwer's theorem; formalized with Brouwer as an explicit hypothesis, used only here.}
+
+\begin{proof}
+For $\eps\in(0,1]$, every entry of $E^\eps_t$ lies in $[\eps,1+\eps]$, so
+$\Phi^\eps_t(y)(a)/\Phi^\eps_t(y)(a')\le(1+\eps)/\eps$: $\Phi^\eps$ maps the compact convex set $C_{(1+\eps)/\eps}$
+into itself, and Brouwer's theorem gives $y^\eps=\Phi^\eps(y^\eps)$. (This crude bound degenerates as $\eps\to0$;
+that is why Lemma~\ref{lem:B} is needed.) Then $y^\eps=(\Phi^\eps)^R(y^\eps)\in C_K$ by
+Lemma~\ref{lem:B}. Choose $\eps_k\to0$ with $y^{\eps_k}\to y^*\in C_K$. On $C_K$ the normalizing denominators are
+bounded below by a positive constant (fact (i) and the lower bound on entries), so $\Phi^\eps\to\Phi$ uniformly on
+$C_K$ and $\Phi$ is continuous there. Hence $\Phi(y^*)=\lim_k\Phi^{\eps_k}(y^{\eps_k})=\lim_ky^{\eps_k}=y^*$.
+\end{proof}
+
+\begin{inwords}
+\textbf{In words.} The hard-constraint recursion has a fixed point all of whose messages are positive, with no
+letter more than $K$ times as likely as another. For the golden mean shift, the symmetric fixed point $z\approx0.7245$
+of the numerical illustration is one such fixed point: its largest ratio is $1/z\approx1.38$, at most $K=2$.
+\end{inwords}
+
+\paragraph{Proof of Theorem~\ref{thm:main}.} By Lemma~\ref{lem:block} it suffices to treat an SI graph subshift in
+which every letter occurs. Lemma~\ref{lem:C} gives a fixed point $y^*\in C_K$, Lemma~\ref{lem:A} turns it into a
+weight positive on every letter, and Lemma~\ref{lem:bowen} gives, for every letter $a$, a periodic point $x$ with
+$x_1=a$. \qed
+
+\paragraph{Where the hypotheses are used.} SI is used only in Lemma~\ref{lem:B}, to glue a single root vertex to a
+set of many vertices at distance $R$; weaker path-wise mixing conditions would not do this. Freeness is used twice:
+Bowen's lemma turns weights into permutations of a finite set, which is possible because $\F_n$ has no relations;
+and Lemma~\ref{lem:B} uses that the subtrees below distinct neighbours are disjoint.
+
+In more detail, for the reader who wants to see each hypothesis at work. (Lemma~\ref{lem:block} also mentions SI,
+but only to carry it over to the recoded subshift; it does its work in Lemma~\ref{lem:B}.) The finite type
+hypothesis is used in Lemma~\ref{lem:block}, where a finite window makes the recoding possible, so that the whole
+proof can work with rules on single edges. Finiteness of the alphabet is used for compactness (Brouwer and the limit
+in Lemma~\ref{lem:C}) and for the count $K$; finite rank makes the set $S$ of directions finite, so that the
+message space $(\Delta^\circ)^S$ is finite-dimensional. Nonemptiness gives a letter to start from. That the SFT hypothesis
+cannot simply be dropped is shown, at least on $\mathbb{Z}^2$, by Hochman's strongly irreducible subshift without
+periodic points \cite{Hochman} (Section~\ref{sec:source}). The next example shows that SI cannot be dropped.
+
+\begin{example}[SI cannot be dropped]\label{ex:noSI}
+On $\F_2$, let each vertex mark one of its four incident edges as ``to my parent'' and two of the remaining three
+as ``to my children'' (12 letters), with the constraint that an edge marked ``parent'' at one end is marked ``child''
+at the other, and vice versa. This SFT is nonempty (build a point outward from the identity) but has no periodic
+point: a finite quotient with $N$ vertices would carry $N$ parent-edges and $2N$ child-edges, which must be the
+same edges. It is not SI, and Lemma~\ref{lem:B} fails for it: the letters at depth $R$ of a branch determine, by
+counting parent and child marks, how the root marks the edge into that branch. Piantadosi \cite{Piantadosi} gives another nonempty SFT on $\F_2$ with no point of finite orbit.
+\end{example}
+
+\noindent Checking the count of letters: there are $4$ choices of the parent edge and $\binom32=3$ choices of the two
+child edges among the other three, so $4\cdot3=12$ letters. In the counting argument, $N$ (local to this example) is
+the number of vertices of the finite graph from which a periodic point would be unrolled; each vertex has exactly one
+parent mark and two child marks, and every marked edge carries one parent mark and one child mark, so the number of
+marked edges would be both $N$ and $2N$, which is impossible for $N\ge1$. Since the subshift has no periodic point,
+Theorem~\ref{thm:main} also shows that it cannot be SI.
+
+\paragraph{Summary.} The proof is complete. The remaining sections relate the result to the source paper and to
+recent work, and say how it was checked.
+
+%======================================================================
+\section{Remarks on the source and related work}\label{sec:source}
+This section relates the result to the methods and the computer search of \cite{PS}, and to recent work.
+
+\begin{remark}
+\cite[Thm.~6.15]{PS} proves dense periodic points for contractible subshifts on residually finite groups of finite
+\emph{periodic asymptotic dimension}, and \cite[Conj.~9.12]{PS} conjectures that nonabelian free groups have infinite
+periodic asymptotic dimension, so that route does not reach free groups. The proof above does not use periodic
+asymptotic dimension, nor the theorem of \cite{CSC}: the higher-block reduction gives density directly.
+\end{remark}
+\begin{remark}
+\cite[Remark 6.17]{PS} reports a computer search over random SFTs on free groups that found no counterexample;
+this is consistent with Theorem~\ref{thm:main}.
+\end{remark}
+
+\paragraph{Related recent work.} Salo \cite{SaloRF} shows that if the points with finite orbit are dense in a subshift, its
+automorphism group is residually finite (with a converse for products $X\times B^G$). Combined with
+Theorem~\ref{thm:main}, every nonempty SI SFT on $\F_n$ has a residually finite automorphism group. Hochman
+\cite{Hochman} gives a strongly irreducible $\mathbb{Z}^2$-subshift with no periodic points, so the SFT hypothesis cannot
+be dropped in general (at least on $\mathbb{Z}^2$); whether $\F_n$ carries an SI subshift without periodic points is not
+addressed here, and we found it addressed nowhere. Neither paper treats SFTs on free groups.
+
+%======================================================================
+\section{How this was checked}\label{sec:checked}
+The main theorem was checked by a Lean 4 formalization (assuming only Brouwer's fixed-point theorem) and by AI
+referees; it has not been checked by a human expert.
+
+\paragraph{Lean formalisation.} The main theorem is formalized in Lean~4 with Mathlib
+(\url{https://github.com/yjessliu/free-group-si-sft-lean}; toolchain and Mathlib \texttt{v4.37.0-rc1}, about 1600
+lines of proof) as two frozen statements, \texttt{periodic\_dense\_cylinder} and \texttt{main}, with the definitions
+of Section~2. The only hypothesis is Brouwer's fixed-point
+theorem, which is not in Mathlib at the pinned version; it is an explicit hypothesis \texttt{BrouwerFixedPoint} of
+the theorems, not a Lean axiom, and the README says it is used exactly once, in Lemma~\ref{lem:C}, for the softened
+message map on a compact convex polytope. Everything else, including Bowen's weight lemma, is proved in Lean. The
+README reports that the project compiles with no \texttt{sorry} in any proof file and that \texttt{\#print axioms}
+shows only the standard axioms \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. An independent
+AI reviewer checked the Lean statement against this paper and found it faithful. The formal theorem is slightly more
+general ($X$ may be empty, $n=0$ is allowed, and SI is needed only for finite $U,V$) and follows Section~4 with
+deviations listed in the README: Lemma~\ref{lem:B} is proved with a larger constant (the total number of labellings
+of the branch) that, like $K$, does not depend on $\eps$ or $y$, and the Lean branch has depth $R+1$, one more than in
+the proof above; Lemma~\ref{lem:bowen} obtains its rational weight directly; Lemma~\ref{lem:C} takes the limit using
+continuity at $(0,y^*)$ instead of uniform convergence; and the recoding of Lemma~\ref{lem:block} is proved only in
+the form density needs (in our reading, its full homeomorphism statement is not formalized as such).
+\emph{Proved in the note, not formalized:} contractibility is not defined in Lean, so Corollary~\ref{cor:contr},
+which rests on the cited \cite[Lemma 6.13]{PS}, is not formalized; nor are the corollary on invariant measures and
+Example~\ref{ex:noSI}. The worked examples, figures and numerical illustrations lie outside both the refereeing and
+the formalisation. The formalisation was also produced by Claude agents.
+
+\paragraph{Refereeing.} Two AI referees each wrote their own proof from the statement before reading this proof,
+and both confirmed it; their instructions named the general route (softened tree recursion, Brouwer, Bowen's weight
+lemma), so their agreement checks the steps rather than supplying an independent route. A third AI referee, whose own
+proof used a different strong-irreducibility step (a bound on the mass of forbidden edges, with density via
+\cite[Thm.~1.1]{CSC}), checked the statements and proofs end to end and confirmed them. All referees were Claude
+models; no human expert has checked the proof.
+
+\paragraph{Computer sanity checks.} The scripts, with fixed random seeds, are in the \texttt{code/} folder; they are sanity checks, not
+certificates. The golden-mean weight equations hold to about $10^{-16}$. Random graph subshifts on $\F_2$ with 2--4
+letters satisfying a necessary condition for SI (517 examples with a forbidden edge) all have a weight, and the
+iteration converges. In 4500 runs with skewed inputs and $\eps\in\{1,10^{-3},10^{-9}\}$ the ratio in
+Lemma~\ref{lem:B} never exceeded $K$. For the 12-letter example the weight linear program is infeasible, as it must be.
+
+\paragraph{Novelty.}\label{sec:novelty} The question was open: Question~6.16 is still in v3 of \cite{PS} (23 April
+2026), where the authors say they suspect the answer but ``do not have a proof'', and Salo's page \cite{SaloPage}
+still listed Q69313023 and Q60039472 as open on 6 December 2026. Searched, with no earlier answer found (last on 6
+December 2026): \cite{PS}, \cite{CSC}, \cite{Bowen}, Piantadosi's thesis and \cite{BCW} in full; \cite{FSZ} in
+part; Barbieri, Carrasco-Vargas and Rivera-Burgos, arXiv:2501.14463 (Section 7); papers citing \cite{CSC} (23),
+\cite{PS} (3), \cite{FSZ} and \cite{Bowen} in Semantic Scholar (titles); arXiv listings and keyword searches; Salo's
+open- and closed-problems pages; aiXiv; web searches including MathOverflow. Not read or not done: Rozikov's book on Gibbs measures on Cayley trees (for a positivity lemma of this kind under
+hard constraints); Ban and Chang, ``Tree-shifts: irreducibility, mixing, and chaos'' (Trans.\ Amer.\ Math.\ Soc.;
+it concerns free semigroups); Google Scholar and OpenAlex citer lists; a thorough MathOverflow search; Zenodo and GitHub. The proof uses
+standard tools (the higher-block recoding, belief propagation on trees, Brouwer's theorem, Bowen's weight
+lemma); the step not found in the sources searched is Lemma~\ref{lem:B}, the ratio bound from strong irreducibility
+that is uniform in the softening. The novelty judgement is provisional.
+
+\paragraph{What is not claimed.} Nothing is claimed for other residually finite groups (Question~1 of \cite{CSC} in
+general), for non-SFT SI subshifts, or about the size of the periods. The question of \cite{CSC} answered here is
+their Question~1, on density of periodic configurations; it is not the question of Ceccherini-Silberstein and
+Coornaert on residual finiteness of automorphism groups that is answered in \cite{SaloRF,Hochman} (see
+Section~\ref{sec:source}).
+
+\begin{thebibliography}{9}
+\bibitem{BCW} J.-C.~Ban, C.-H.~Chang, Y.-L.~Wu, Decidability of CPC-irreducibility of subshifts of finite type over
+free groups, Semigroup Forum 106 (2023) 527--542; doi:10.1007/s00233-023-10360-3.
+\bibitem{Bowen} L.~Bowen, Free groups in lattices, Geom.\ Topol.\ 13 (2009) 3021--3054; arXiv:0802.0185.
+\bibitem{CSC} T.~Ceccherini-Silberstein, M.~Coornaert, On the density of periodic configurations in strongly
+irreducible subshifts, Nonlinearity 25(7) (2012) 2119--2131; arXiv:1110.4921.
+\bibitem{FSZ} J.~Frisch, B.~Seward, A.~Zucker, Minimal subdynamics and minimal flows without characteristic
+measures, Forum Math.\ Sigma 12 (2024) e58; arXiv:2203.04875.
+\bibitem{Hochman} M.~Hochman, Irreducibility and periodicity in $\mathbb{Z}^2$ symbolic systems, Discrete Analysis
+2025:17; doi:10.19086/da.144095; arXiv:2401.02273.
+\bibitem{Piantadosi} S.~T.~Piantadosi, Symbolic dynamics on free groups, Discrete Contin.\ Dyn.\ Syst.\ 20(3) (2008) 725--738; and
+undergraduate honors thesis, University of North Carolina at Chapel Hill, 2006.
+\bibitem{PS} L.~Poirier, V.~Salo, Contractible subshifts, arXiv:2401.16774 (v1 January 2024; v3 23 April 2026).
+\bibitem{SaloRF} V.~Salo, Periodic points and residual finiteness of automorphism groups of subshifts,
+arXiv:2603.16591 (March 2026).
+\bibitem{SaloPage} V.~Salo, list of open problems on his web page, snapshot of 14 August 2026.
+\end{thebibliography}
+\end{document}

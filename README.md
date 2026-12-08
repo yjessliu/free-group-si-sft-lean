@@ -126,7 +126,7 @@ files total about 1600 lines.
 
 ## The paper
 
-The accompanying AI-generated note is in `paper/free-group-si-sft-periodic-points.pdf`; it is the version posted as aiXiv:2612.02320 v1 (https://aixiv.online/abs/2612.02320).
+The accompanying AI-generated note is in `paper/free-group-si-sft-periodic-points.pdf`; it is the version posted as aiXiv:2612.02320 v2 (https://aixiv.online/abs/2612.02320).
 
 ## Author
 
