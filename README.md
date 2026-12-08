@@ -13,6 +13,10 @@ Question 6.16 (arXiv:2401.16774):
 > Let `X ⊆ A^{F_n}` be a strongly irreducible subshift of finite type (SFT) on the free group
 > `F_n`. Then the periodic points of `X` are dense in `X`.
 
+Lean proves only this strongly irreducible theorem. Contractibility is not defined in Lean. The
+contractible case and Question 6.16 follow from it via Poirier–Salo's Lemma 6.13 (contractible
+SFTs are strongly irreducible), which is cited from the literature and not formalized.
+
 Status (6 Dec 2026): it compiles, with no `sorry` in any proof file.
 `#print axioms` shows only the standard axioms `propext`, `Classical.choice` and
 `Quot.sound`.

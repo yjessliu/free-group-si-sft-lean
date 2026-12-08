@@ -1,6 +1,6 @@
 # Feasibility: free-group SI SFT periodic points (Lean 4 + Mathlib)
 
-Entry: `open-problems-ai-round-1/entries/free-group-si-sft-periodic-points/entry.tex`, Theorem 1.
+Entry: aiXiv:2612.02320, Theorem 1.
 Toolchain `leanprover/lean4:v4.37.0-rc1`, Mathlib `v4.37.0-rc1` (shared compiled copy, symlinked).
 
 ## Exact formal statement (`FreeSFT/Statement.lean`)

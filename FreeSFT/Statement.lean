@@ -4,7 +4,7 @@ import Mathlib
 # Statement: strongly irreducible SFTs on free groups have dense periodic points
 
 Formal statement of the main theorem of the entry
-`open-problems-ai-round-1/entries/free-group-si-sft-periodic-points/entry.tex`
+aiXiv:2612.02320
 (Theorem 1 there):
 
   *Let `n ≥ 1` and let `X ⊆ A^{F_n}` be a nonempty strongly irreducible SFT.
