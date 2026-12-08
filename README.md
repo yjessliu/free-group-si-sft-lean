@@ -1,6 +1,6 @@
 # Lean formalization: strongly irreducible SFTs on free groups have dense periodic points
 
-> **Status.** AI-generated (Claude, Anthropic); maintained by Jessica Liu. The mathematics, the Lean code and this README
+> **Status.** Proved by Claude (Anthropic) agents in a human-designed research program. The mathematics, the Lean code and this README
 > were produced by Claude agents in an automated research program. The Lean statement was reviewed against the
 > mathematics by an independent AI reviewer (verdict: faithful), and the Lean kernel checks the proof. The only
 > assumption is Brouwer's fixed-point theorem (see below). Novelty is provisional.
@@ -127,3 +127,7 @@ files total about 1600 lines.
 ## The paper
 
 The accompanying AI-generated note is in `paper/free-group-si-sft-periodic-points.pdf`; it is the version posted as aiXiv:2612.02320 v1 (https://aixiv.online/abs/2612.02320).
+
+## Author
+
+Jessica Liu, CUNY Graduate Center.
